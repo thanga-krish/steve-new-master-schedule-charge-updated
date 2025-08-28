@@ -1,0 +1,2 @@
+  ALTER TABLE vehicle
+  ADD COLUMN is_enable BOOLEAN NOT NULL DEFAULT 0;
