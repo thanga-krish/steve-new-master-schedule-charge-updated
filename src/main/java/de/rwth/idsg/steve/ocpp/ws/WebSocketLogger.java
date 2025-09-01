@@ -18,8 +18,10 @@
  */
 package de.rwth.idsg.steve.ocpp.ws;
 
+import de.rwth.idsg.steve.service.NewScheudleCharge;
 import de.rwth.idsg.steve.service.WebSocketLogParser;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketSession;
 
@@ -29,6 +31,9 @@ import org.springframework.web.socket.WebSocketSession;
  */
 @Slf4j
 public final class WebSocketLogger {
+
+    @Autowired
+    private static NewScheudleCharge newScheudleCharge;
 
     private WebSocketLogger() {
     }
@@ -43,7 +48,7 @@ public final class WebSocketLogger {
 
     public static void sending(String chargeBoxId, WebSocketSession session, String msg) {
         log.info("[chargeBoxId={}, sessionId={}] Sending: {}", chargeBoxId, session.getId(), msg);
-        WebSocketLogParser.parse("sending", chargeBoxId, session, msg);
+        WebSocketLogParser.parse("sending", chargeBoxId, session, msg, newScheudleCharge);
     }
 
     public static void sendingPing(String chargeBoxId, WebSocketSession session) {
@@ -56,7 +61,7 @@ public final class WebSocketLogger {
 
     public static void receivedText(String chargeBoxId, WebSocketSession session, String msg) {
         log.info("[chargeBoxId={}, sessionId={}] Received: {}", chargeBoxId, session.getId(), msg);
-        WebSocketLogParser.parse("received", chargeBoxId, session, msg);
+        WebSocketLogParser.parse("received", chargeBoxId, session, msg, newScheudleCharge);
 
 
     }

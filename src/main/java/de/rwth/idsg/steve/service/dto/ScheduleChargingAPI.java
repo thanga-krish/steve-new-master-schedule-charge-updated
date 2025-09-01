@@ -18,18 +18,27 @@
  */
 package de.rwth.idsg.steve.service.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
+
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.util.Set;
 
 @Data
 public class ScheduleChargingAPI {
 
     private Long id;
     private String idtag;
-    private String charger_id;
-    private String con;
-    private String start_time;
+    private String charge_box_id;
+    private Integer connector_id;
+    private String  start_time;
     private String end_time;
-    private String created_at;
-    private String status;
+    private String is_routine;
+    private Integer is_start;
+    private Timestamp last_notification_sent;
 
+    public Set<WeekDay> getRoutineDaysEnum() {
+        return WeekDay.fromString(is_routine);
+    }
 }

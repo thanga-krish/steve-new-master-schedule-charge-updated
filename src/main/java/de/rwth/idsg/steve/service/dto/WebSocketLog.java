@@ -18,6 +18,7 @@
  */
 package de.rwth.idsg.steve.service.dto;
 
+import de.rwth.idsg.steve.service.NewScheudleCharge;
 import lombok.Data;
 import org.joda.time.DateTime;
 

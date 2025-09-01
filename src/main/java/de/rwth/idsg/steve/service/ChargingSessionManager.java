@@ -19,20 +19,20 @@
 package de.rwth.idsg.steve.service;
 
 import de.rwth.idsg.steve.ocpp.ChargePointService16_InvokerImpl;
+import de.rwth.idsg.steve.ocpp.OcppCallback;
 import de.rwth.idsg.steve.ocpp.OcppTransport;
 import de.rwth.idsg.steve.ocpp.OcppVersion;
 import de.rwth.idsg.steve.ocpp.task.RemoteStartTransactionTask;
 import de.rwth.idsg.steve.ocpp.task.RemoteStopTransactionTask;
+import de.rwth.idsg.steve.ocpp.ws.data.OcppJsonError;
 import de.rwth.idsg.steve.repository.dto.ChargePointSelect;
 import de.rwth.idsg.steve.service.dto.Contents;
 import de.rwth.idsg.steve.web.dto.ocpp.RemoteStartTransactionParams;
 import de.rwth.idsg.steve.web.dto.ocpp.RemoteStopTransactionParams;
-import ocpp.cs._2015._10.RegistrationStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
 import java.util.Collections;
-import java.util.Optional;
+
 
 @Service
 public class ChargingSessionManager {
@@ -44,35 +44,48 @@ public class ChargingSessionManager {
     @Autowired
     private ChargePointHelperService chargePointHelperService;
     @Autowired
-    private ScheduledChargingServiceup scheduledChargingServiceup;
+    private NewScheudleCharge newScheudleCharge;
+    @Autowired
+    private ManuallyStopTransaction manuallyStopTransaction;
 
     public void startSession(String chargeBoxId, int connectorId, String idTag) {
-        Optional<RegistrationStatus> statusOpt = chargePointHelperService.getRegistrationStatus(chargeBoxId);
 
-        if (statusOpt.isPresent()) {
-            RegistrationStatus status = statusOpt.get();
-
-            boolean isOnline = chargePointHelperService.isOnline(chargeBoxId);
-
-            if (status == ocpp.cs._2015._10.RegistrationStatus.ACCEPTED && isOnline) {
-
-                RemoteStartTransactionParams params = new RemoteStartTransactionParams();
-                params.setIdTag(idTag);
-                params.setConnectorId(connectorId);
-
-                ChargePointSelect cp = new ChargePointSelect(OcppTransport.JSON, chargeBoxId);
-                RemoteStartTransactionTask task = new RemoteStartTransactionTask(OcppVersion.V_16, params);
-
-                cpsImpl.remoteStartTransaction(cp, task, idTag, connectorId);
-                scheduledChargingServiceup.sendUserAlert(idTag, new Contents("Charging session started successfully."));
-            } else {
-                scheduledChargingServiceup.sendUserAlert(idTag,
-                        new Contents("Cannot start charging. The device is offline"));
-            }
-        } else {
-            scheduledChargingServiceup.sendUserAlert(idTag,
-                    new Contents("Cannot start charging. Device is not registered."));
+        boolean isOnline = chargePointHelperService.isOnline(chargeBoxId);
+        if (!isOnline) {
+            newScheudleCharge.sendUserAlert(idTag,
+                    new Contents("Cannot start charging. Device is offline or not accepted."));
+            return;
         }
+        RemoteStartTransactionParams params = new RemoteStartTransactionParams();
+        params.setIdTag(idTag);
+        params.setConnectorId(connectorId);
+
+        ChargePointSelect cp = new ChargePointSelect(OcppTransport.JSON, chargeBoxId);
+        RemoteStartTransactionTask task = new RemoteStartTransactionTask(OcppVersion.V_16, params);
+
+        task.addCallback(new OcppCallback<String>() {
+            @Override
+            public void success(String cbId, String response) {
+                if ("Accepted".equalsIgnoreCase(response)) {
+                    newScheudleCharge.sendUserAlert(idTag,
+                            new Contents("Charging session started successfully."));
+                } else {
+                    newScheudleCharge.sendUserAlert(idTag,
+                            new Contents("Remote start rejected by the charge point."));
+                }
+            }
+            @Override
+            public void success(String cbId, OcppJsonError error) {
+                newScheudleCharge.sendUserAlert(idTag,
+                        new Contents("Remote start returned JSON error."));
+            }
+            @Override
+            public void failed(String cbId, Exception e) {
+                newScheudleCharge.sendUserAlert(idTag,
+                        new Contents("Remote start failed: " + e.getMessage()));
+            }
+        });
+        cpsImpl.remoteStartTransaction(cp, task, idTag, connectorId);
     }
 
     public void stopSession(String chargeBoxId, int connectorId, Integer transactionId, String idtag) {
@@ -90,9 +103,7 @@ public class ChargingSessionManager {
                 return req;
             }
         };
-        cpsImpl.remoteStopTransaction(cps, task);
-        scheduledChargingServiceup.sendUserAlert(idtag, new Contents("Schedule completed successfully."));
+        manuallyStopTransaction.manuallyStopTransaction(chargeBoxId,transactionId,"Scheduled Stop ");
+        newScheudleCharge.sendUserAlert(idtag, new Contents("Schedule completed successfully."));
     }
-
-
 }

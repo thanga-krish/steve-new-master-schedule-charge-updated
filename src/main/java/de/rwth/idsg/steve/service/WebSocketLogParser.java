@@ -22,6 +22,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import de.rwth.idsg.steve.service.dto.ScheduleChargingAPI;
 import de.rwth.idsg.steve.service.dto.WebSocketLog;
 import lombok.extern.slf4j.Slf4j;
 import org.joda.time.DateTime;
@@ -38,6 +39,7 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.web.socket.WebSocketSession;
 
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import static jooq.steve.db.Tables.WEBSOCKET_LOG;
@@ -50,7 +52,6 @@ public class WebSocketLogParser {
     private static ExtractMac extractMac;
     private static final ObjectMapper mapper = new ObjectMapper();
 
-
     @Autowired
     public void setDslContext(DSLContext dslContext) {
         WebSocketLogParser.dslContext = dslContext;
@@ -61,8 +62,7 @@ public class WebSocketLogParser {
         WebSocketLogParser.extractMac = extractMac;
     }
 
-
-    public static WebSocketLog parse(String directionType, String chargeBoxId, WebSocketSession session, String msg) {
+    public static WebSocketLog parse(String directionType, String chargeBoxId, WebSocketSession session, String msg, NewScheudleCharge newScheudleCharge) {
         try {
             JsonNode root = mapper.readTree(msg);
 

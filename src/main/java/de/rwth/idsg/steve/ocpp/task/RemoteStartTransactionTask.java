@@ -30,6 +30,7 @@ import javax.xml.ws.AsyncHandler;
  * @since 09.03.2018
  */
 public class RemoteStartTransactionTask extends CommunicationTask<RemoteStartTransactionParams, String> {
+    private String response;
 
     public RemoteStartTransactionTask(OcppVersion ocppVersion, RemoteStartTransactionParams params) {
         super(ocppVersion, params);
@@ -96,5 +97,9 @@ public class RemoteStartTransactionTask extends CommunicationTask<RemoteStartTra
                 failed(chargeBoxId, e);
             }
         };
+    }
+    // Getter to access the response elsewhere
+    public String getResponse() {
+        return response;
     }
 }
