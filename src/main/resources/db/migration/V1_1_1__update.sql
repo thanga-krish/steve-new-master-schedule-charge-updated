@@ -1,12 +1,14 @@
 DROP TABLE IF EXISTS schedule_charging;
 CREATE TABLE IF NOT EXISTS schedule_charging (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
     idtag VARCHAR(50) NOT NULL,
     charge_box_id VARCHAR(50) NOT NULL,
-    connector_id VARCHAR(50) NOT NULL,
+    connector_id INT NOT NULL,
     start_time DATETIME  NOT NULL,
     end_time DATETIME  NOT NULL,
-    is_routine TINYINT(1) NOT NULL,
-    isStart TINYINT(1) NOT NULL DEFAULT 0
+    is_routine VARCHAR(255) NULL,
+    is_start TINYINT(1) NOT NULL DEFAULT 0,
+    last_notification_sent DATETIME NULL
 );
 
 DROP TABLE IF EXISTS charging_fee_exempt_chargebox;

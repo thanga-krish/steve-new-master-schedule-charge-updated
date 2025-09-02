@@ -16,6 +16,24 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+///*
+// * SteVe - SteckdosenVerwaltung - https://github.com/steve-community/steve
+// * Copyright (C) 2013-2025 SteVe Community Team
+// * All Rights Reserved.
+// *
+// * This program is free software: you can redistribute it and/or modify
+// * it under the terms of the GNU General Public License as published by
+// * the Free Software Foundation, either version 3 of the License, or
+// * (at your option) any later version.
+// *
+// * This program is distributed in the hope that it will be useful,
+// * but WITHOUT ANY WARRANTY; without even the implied warranty of
+// * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// * GNU General Public License for more details.
+// *
+// * You should have received a copy of the GNU General Public License
+// * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+// */
 package de.rwth.idsg.steve.service;
 
 import de.rwth.idsg.steve.ocpp.ChargePointService16_InvokerImpl;
@@ -67,7 +85,7 @@ public class NewScheudleCharge {
         ZonedDateTime todayIst = ZonedDateTime.now(ZoneId.of("Asia/Kolkata"));
 
         for (ScheduleChargingAPI schedule : schedules) {
-            int isStart = schedule.getIs_start() != null ? schedule.getIs_start() : 0;
+            boolean isStart = Boolean.TRUE.equals(schedule.getIs_start());
             String uniqueKey = schedule.getStart_time() + "-" +
                     schedule.getEnd_time() + "-" +
                     schedule.getCharge_box_id() + "-" +
@@ -82,7 +100,7 @@ public class NewScheudleCharge {
 
             String oldVersion = lastScheduleTimes.get(uniqueKey);
 
-            if ((oldVersion == null || !oldVersion.equals(version)) && !isReminderSent(schedule.getId())) {
+            if (oldVersion == null || !oldVersion.equals(version)) {
                 executor.submit(() -> sendReminder(schedule));
                 lastScheduleTimes.put(uniqueKey, version);
                 markReminderSent(schedule.getId());
@@ -93,7 +111,7 @@ public class NewScheudleCharge {
             try {
                 DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-                if (isStart == 0) {
+                if (!isStart) {
                     LocalDateTime startLocal = LocalDateTime.parse(schedule.getStart_time(), formatter);
                     LocalDateTime endLocal = LocalDateTime.parse(schedule.getEnd_time(), formatter);
 
@@ -104,7 +122,7 @@ public class NewScheudleCharge {
                     endUtc = endIst.withZoneSameInstant(ZoneOffset.UTC);
 
                     if (endUtc.isBefore(nowUtc)) continue;
-                } else if (isStart == 1 && schedule.getIs_routine() != null) {
+                } else if (isStart && schedule.getIs_routine() != null) {
                     Set<WeekDay> routineDays = schedule.getRoutineDaysEnum();
                     WeekDay today = WeekDay.valueOf(todayIst.getDayOfWeek().name());
                     if (!routineDays.contains(today)) continue;
@@ -139,7 +157,7 @@ public class NewScheudleCharge {
                 continue;
             }
 
-            ZonedDateTime reminderTime = startUtc.minusMinutes(3);
+            ZonedDateTime reminderTime = startUtc.minusHours(1);
             String preStartReminderKey = uniqueKey + "-preStartReminder";
 
             if (!sentReminders.contains(preStartReminderKey) &&
@@ -320,7 +338,7 @@ public class NewScheudleCharge {
                     schedule.setStart_time(startDt != null ? formatter.print(startDt) : null);
                     schedule.setEnd_time(endDt != null ? formatter.print(endDt) : null);
                     schedule.setIs_routine(record.get(SCHEDULE_CHARGING.IS_ROUTINE));
-
+                    schedule.setIs_start(record.get(SCHEDULE_CHARGING.IS_START));
                     return schedule;
                 });
         return schedules;

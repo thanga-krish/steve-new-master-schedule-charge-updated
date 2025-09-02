@@ -66,7 +66,7 @@ public class ScheduleCharging extends TableImpl<ScheduleChargingRecord> {
     /**
      * The column <code>new_steve_db.schedule_charging.charge_box_id</code>.
      */
-    public final TableField<ScheduleChargingRecord, String> CHARGE_BOX_ID = createField(DSL.name("charge_box_id"), SQLDataType.VARCHAR(100).nullable(false), this, "");
+    public final TableField<ScheduleChargingRecord, String> CHARGE_BOX_ID = createField(DSL.name("charge_box_id"), SQLDataType.VARCHAR(50).nullable(false), this, "");
 
     /**
      * The column <code>new_steve_db.schedule_charging.connector_id</code>.

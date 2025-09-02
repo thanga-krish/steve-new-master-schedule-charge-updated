@@ -20,6 +20,7 @@ package de.rwth.idsg.steve.service.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
+import org.joda.time.DateTime;
 
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
@@ -31,12 +32,12 @@ public class ScheduleChargingAPI {
     private Long id;
     private String idtag;
     private String charge_box_id;
-    private Integer connector_id;
+    private int connector_id;
     private String  start_time;
     private String end_time;
     private String is_routine;
-    private Integer is_start;
-    private Timestamp last_notification_sent;
+    private Boolean is_start;
+    private DateTime last_notification_sent;
 
     public Set<WeekDay> getRoutineDaysEnum() {
         return WeekDay.fromString(is_routine);

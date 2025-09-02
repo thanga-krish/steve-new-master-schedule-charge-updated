@@ -62,7 +62,7 @@ public class WebSocketLogParser {
         WebSocketLogParser.extractMac = extractMac;
     }
 
-    public static WebSocketLog parse(String directionType, String chargeBoxId, WebSocketSession session, String msg, NewScheudleCharge newScheudleCharge) {
+    public static WebSocketLog parse(String directionType, String chargeBoxId, WebSocketSession session, String msg) {
         try {
             JsonNode root = mapper.readTree(msg);
 
