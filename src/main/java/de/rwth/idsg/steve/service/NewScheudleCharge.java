@@ -99,11 +99,13 @@ public class NewScheudleCharge {
                     schedule.getConnector_id();
 
             String oldVersion = lastScheduleTimes.get(uniqueKey);
-
-            if (oldVersion == null || !oldVersion.equals(version)) {
-                executor.submit(() -> sendReminder(schedule));
-                lastScheduleTimes.put(uniqueKey, version);
-                markReminderSent(schedule.getId());
+            boolean reminderAlreadySent = isReminderSent(schedule.getId());
+            if (!reminderAlreadySent) {
+                if (oldVersion == null || !oldVersion.equals(version)) {
+                    executor.submit(() -> sendReminder(schedule));
+                    lastScheduleTimes.put(uniqueKey, version);
+                    markReminderSent(schedule.getId());
+                }
             }
             ZonedDateTime startUtc;
             ZonedDateTime endUtc;
@@ -157,7 +159,7 @@ public class NewScheudleCharge {
                 continue;
             }
 
-            ZonedDateTime reminderTime = startUtc.minusHours(1);
+            ZonedDateTime reminderTime = startUtc.minusMinutes(30);
             String preStartReminderKey = uniqueKey + "-preStartReminder";
 
             if (!sentReminders.contains(preStartReminderKey) &&
@@ -190,10 +192,10 @@ public class NewScheudleCharge {
                 case "Preparing" -> {
                     chargingSessionManager.startSession(schedule.getCharge_box_id(), connectorId, schedule.getIdtag());
                 }
-                case "Available" -> contents = new Contents("Device is online. Please connect the charger to vehicle.");
-                case "Finishing" -> contents = new Contents("Device just finished charging. Try again later.");
-                case "Unavailable" -> contents = new Contents("Device is offline. Please check the charger.");
-                default -> contents = new Contents("Device status unknown. Please check the charger.");
+                case "Available" -> contents = new Contents("The charger is online and ready. Please connect your vehicle to begin charging.");
+                case "Finishing" -> contents = new Contents("The charger has just finished a previous session. Please wait a moment before starting a new charge.");
+                case "Unavailable" -> contents = new Contents("The charger is currently unavailable. Please check the device or try again later.");
+                default -> contents = new Contents("The charger’s status could not be determined. Please verify the device before proceeding.");
             }
             if (contents != null) {
                 sendUserAlert(schedule.getIdtag(), contents);
@@ -270,17 +272,17 @@ public class NewScheudleCharge {
         String msg;
 
         if (!isOnline) {
-            msg = String.format("You have scheduled from %s to %s. Device is offline. Please turn on the device.",
+            msg = String.format("Your charging session is scheduled from %s to %s, but the device is currently offline. Please turn on the device to start charging.",
                     schedule.getStart_time(), schedule.getEnd_time()
             );
         } else {
             int connectorId = schedule.getConnector_id();
             String status = getConnectorStatus(schedule.getCharge_box_id(), connectorId);
             if (!"Preparing".equalsIgnoreCase(status)) {
-                msg = String.format("You have scheduled from %s to %s. Please connect the charger to vehicle.",
+                msg = String.format("Your charging session is scheduled from %s to %s. Please connect the charger to your vehicle to begin charging.",
                         schedule.getStart_time(), schedule.getEnd_time());
             } else {
-                msg = String.format("You have scheduled from %s to %s",
+                msg = String.format("Your charging session is scheduled from %s to %s. The charger is ready to start when your vehicle is connected.",
                         schedule.getStart_time(), schedule.getEnd_time());
             }
         }
